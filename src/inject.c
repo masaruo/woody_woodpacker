@@ -34,7 +34,7 @@ static Elf64_Phdr	*create_new_phdr(t_content *content, size_t new_phdr_offset)
 
 	header_table = ft_calloc(1, new_size);
 	if (!header_table)
-		perror_exit(1, "calloc failed while creating new product header.");
+		perror_exit(1, "calloc failed while creating new product header.", NO_FD);
 
 	stub_header.p_type = PT_LOAD;
 	stub_header.p_flags = PF_X | PF_W | PF_R;
@@ -85,7 +85,7 @@ t_file	create_packed_file(t_content *content, char *key)
 	create_payload(content, &payload, key);
 	new_file.head = ft_calloc(1, new_file_total_size);
 	if (!new_file.head)
-		perror_exit(1, "failed to create new file.");
+		perror_exit(1, "failed to create new file.", NO_FD);
 
 	ft_memmove(new_file.head, content->head, content->len);
 	ft_memmove(new_file.head + content->stub_poffset, __obj_stub_bin, __obj_stub_bin_len);

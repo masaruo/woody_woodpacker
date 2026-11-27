@@ -1,7 +1,8 @@
 #include <elf.h>
 #include <fcntl.h>//open
 #include <sys/mman.h>
-#include <unistd.h>//ssize_t
+// #include <unistd.h>//ssize_t
+// #include <stdbool.h>
 #include "woody.h"
 #include "utility.h"
 #include "libft.h"
@@ -92,7 +93,7 @@ static int	fill_content(t_content *content)
 			if (crnt->p_flags & PF_X)
 			{
 				Elf64_Addr	oep = content->original_entry_point;
-				if (seg_start <= oep && oep < seg_end)
+				if (seg_start <= oep && oep < seg_end) // encrypt PT_LOAD && PF_X && has OEP
 				{
 					content->executable_header = crnt;
 					content->executable_header->p_flags |= PF_W;// in place decryption has to be writable
@@ -113,30 +114,30 @@ static int	fill_content(t_content *content)
 		return (0);
 }
 
-t_content	get_original_content(char const * const file_name)
+t_content	mutate_original_content(char const * const file_name)
 {
-	t_content	original = {NULL, 0, NULL, NULL, 0, NULL, 0, 0, 0, 0};
-	int fd;
-	off_t	len = 0;
+	t_content	elf_file = {NULL, 0, NULL, NULL, 0, NULL, 0, 0, 0, 0};
+	int 		fd = -1;
+	off_t		len = 0;
 
 	fd = open(file_name, O_RDONLY);
-	if (fd == -1)
-		perror_exit(1, "open error");
+	if (fd < 0)
+		perror_exit(1, "open error", NO_FD);
 	len = lseek(fd, 0, SEEK_END);
 	if (len <= 0)
-		perror_exit(1, "lseek eror");
-	original.len = len;
-		original.head = mmap(NULL, (size_t)original.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, fd, 0);
-	if (original.head == MAP_FAILED)
-		perror_exit(1, "mmap failed");
+		perror_exit(1, "lseek eror", fd);
+	elf_file.len = len;
+		elf_file.head = mmap(NULL, (size_t)elf_file.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, fd, 0);
+	if (elf_file.head == MAP_FAILED)
+		perror_exit(1, "mmap failed", fd);
 	close(fd);
-	if (!is_valid_elf_header(&original))
-		perror_exit(-1, "invalid elf header");
-	int res = fill_content(&original);
+	if (!is_valid_elf_header(&elf_file))
+		perror_exit(1, "invalid elf header", NO_FD);
+	int res = fill_content(&elf_file);
 	if (res == -1)
-		perror_exit(1, "invalid elf pheaders");
+		perror_exit(1, "invalid elf pheaders", NO_FD);
 
-	original.stub_vaddr = get_stub_vaddr(original.last_load_header);
-	original.stub_poffset = get_aligned_stub_poffset(original.len);
-	return (original);
+	elf_file.stub_vaddr = get_stub_vaddr(elf_file.last_load_header);
+	elf_file.stub_poffset = get_aligned_stub_poffset(elf_file.len);
+	return (elf_file);
 }

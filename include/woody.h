@@ -1,7 +1,6 @@
 #ifndef _WOODY_H_
 # define _WOODY_H_
 # include <stddef.h>
-# include <stdbool.h>
 # include <elf.h>
 
 typedef struct s_content

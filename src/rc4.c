@@ -19,13 +19,13 @@ void	generate_key(char *key, size_t len)
 	int				fd;
 
 	if ((fd = open("/dev/urandom", O_RDONLY)) == -1)
-		perror_exit(1, "cannot generate random number");
+		perror_exit(1, "cannot generate random number", NO_FD);
 
 	ssize_t	readBytes = read(fd, key, len);
 	close(fd);
 	if (readBytes < 0 || readBytes != (ssize_t)len)
 	{
-		perror_exit(1, "cannot read random number");
+		perror_exit(1, "cannot read random number", NO_FD);
 	}
 	unsigned char *ukey = (unsigned char *)key;
 	for (size_t i = 0; i < len; i++)
@@ -112,7 +112,7 @@ void	encrypt(t_content *content, char *key)
 	size_t const	len = content->executable_header->p_filesz;
 
 	if (is_header_overlap(content, offset))
-		perror_exit(1, "Load segment overlaps with the headers");
+		perror_exit(1, "Load segment overlaps with the headers", NO_FD);
 
 	init_state(state, N);
 	ksa(key, state, KEYSIZE);

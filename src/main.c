@@ -14,7 +14,7 @@ int packer(char const * const file_name)
 	t_file		woody;
 	char		key[KEYSIZE];
 
-	data = get_original_content(file_name);
+	data = mutate_original_content(file_name);
 	generate_key(key, KEYSIZE);
 	encrypt(&data, key);
 
@@ -24,7 +24,7 @@ int packer(char const * const file_name)
 	if (res == -1 || new_fd == -1)
 	{
 		free(woody.head);
-		perror_exit(1, "interval error.");
+		perror_exit(1, "interval error.", new_fd);
 	}
 	write_to_fd(new_fd, woody.head, woody.len);
 	free(woody.head);
@@ -35,7 +35,7 @@ int packer(char const * const file_name)
 int main(int argc, char **argv)
 {
 	if (argc != 2)
-		perror_exit(1, "invalid number of arguments.");
+		perror_exit(1, "invalid number of arguments.", NO_FD);
 	int res = packer(argv[1]);
 	return (res);
 }
