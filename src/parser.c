@@ -111,14 +111,12 @@ static int	fill_content(t_content *content)
 				{
 					content->executable_header = crnt;
 					content->executable_header->p_flags |= PF_W;// in place decryption has to be writable
-					content->executable_header_offset = crnt_offset;
 				}
 			}
 			if (seg_end > max_addr)
 			{
 				max_addr = seg_end;
 				content->last_load_header = crnt;
-				content->last_load_header_offset = crnt_offset;
 			}
 		}
 	}
