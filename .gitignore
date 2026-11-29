@@ -9,3 +9,5 @@
 !.gitignore
 !/libft
 !README.md
+!/docs
+!/docs/*.md
