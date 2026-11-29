@@ -31,6 +31,8 @@ static bool assert_elf_header(Elf64_Ehdr const * const header)
 		return (false);
 	if (header->e_machine != EM_X86_64)
 		return (false);
+	if (header->e_phentsize != sizeof(Elf64_Phdr))
+		return (false);
 	return (true);
 }
 
