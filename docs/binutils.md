@@ -47,8 +47,11 @@ readelf -h -Wl woody
 objdump -d -M intel -j .text resources/sample
 objdump -d -M intel -j .text woody
 
-# NASM の -f bin で生成したフラットなスタブを直接逆アセンブル
-objdump -D -b binary -m i386:x86-64 -M intel obj/stub.bin
+# スタブ用オブジェクトファイル（obj/stub.o）を逆アセンブル
+objdump -d -M intel obj/stub.o
+
+# ELF ヘッダを持たない生の x86-64 機械語ファイル（例: nasm -f bin 出力）を逆アセンブル
+objdump -D -b binary -m i386:x86-64 -M intel stub.bin
 ```
 
 ---

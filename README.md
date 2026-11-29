@@ -18,8 +18,9 @@ When `./woody` is executed, control first transfers to an injected position-inde
 2. **Encryption (`src/rc4.c`)**:
    - Generates a 16-byte random alphanumeric key from `/dev/urandom` and prints it to standard output (`Key_value: <key>`).
    - Verifies that the target executable segment does not overlap the ELF header or Program Header Table, then encrypts its file-backed bytes in place using RC4 (KSA + PRGA).
-3. **Decryption Stub (`src/stub.s`, `src/rc4.s`)**:
-   - Assembled as a flat position-independent binary (`nasm -f bin`) and embedded into the C build via `xxd -i` (`obj/stub.h`).
+3. **Decryption Stub and Direct Object Linking (`src/stub.s`, `src/rc4.s`, `obj/stub.o`)**:
+   - Assembled directly into a relocatable ELF64 object (`nasm -f elf64 ./src/stub.s -o obj/stub.o`) exposing `stub_start` and `stub_end` symbols, and linked directly into `woody_woodpacker` without intermediate header generation or `xxd`.
+   - Referenced in `src/inject.c` via `extern unsigned char stub_start[]` / `stub_end[]` (`size = stub_end - stub_start`) to copy the stub bytes directly into the packed output buffer, keeping `woody_woodpacker` completely self-contained with no runtime external file dependency.
    - Uses RIP-relative addressing to compute the runtime base address (`runtime_stub_addr - stub_vaddr`), reads decryption parameters from the appended metadata struct (`t_payload`), executes RC4 decryption in place, outputs `....WOODY....\n`, and jumps to `OEP + base_addr`.
 4. **Binary Reconstruction and Resource Ownership (`src/inject.c`, `src/main.c`, `include/woody.h`)**:
    - Appends the decryption stub, metadata payload (`t_payload`), and a relocated Program Header Table extended with a new `PT_LOAD` (`PF_R | PF_W | PF_X`) entry covering all injected data.
@@ -39,7 +40,6 @@ When `./woody` is executed, control first transfers to an injected position-inde
 - Linux (x86-64)
 - C compiler (`cc`) and GNU `make`
 - `nasm` (Netwide Assembler)
-- `xxd`
 
 ### Compilation
 
@@ -56,7 +56,7 @@ make debug                    # Build with -ggdb -O0 -fsanitize=address,undefine
 make valgrind                 # Build with -ggdb -O0 and run Valgrind (full leak & FD tracking)
 make valgrind TARGET=<binary> # Run Valgrind against a custom target binary
 make test                     # Rebuild with debug flags, pack resources/sample, and run ./woody
-make clean                    # Remove object files and generated stub headers
+make clean                    # Remove object files and dependency files
 make fclean                   # Remove object files, libft archive, woody_woodpacker, and woody
 make re                       # Full clean rebuild
 ```
@@ -84,6 +84,7 @@ Pack a 64-bit ELF executable and run the resulting `woody` binary:
 - *NASM — The Netwide Assembler Documentation*
 - RC4 Stream Cipher (Key-Scheduling Algorithm and Pseudo-Random Generation Algorithm)
 - [Binutils & ELF64 Inspection Reference](docs/binutils.md)
+- [Decryption Stub (`stub.s` / `rc4.s`) Internals (JA)](docs/assembly_stub.md)
 
 ### AI Usage
 

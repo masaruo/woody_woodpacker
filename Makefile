@@ -4,15 +4,14 @@
 NAME := woody_woodpacker
 CC := cc
 OBJDIR := ./obj
-CPPFLAGS := -I./include -I./libft/include -I$(OBJDIR)
+CPPFLAGS := -I./include -I./libft/include
 CFLAGS := -Wall -Wextra -MMD -MP
 LDFLAGS :=
 LIBFT := ./libft/libft.a
 SRC := main.c parser.c utility.c inject.c rc4.c
 OBJ := $(SRC:%.c=$(OBJDIR)/%.o)
 DEP := $(SRC:%.c=$(OBJDIR)/%.d)
-STUB_BIN := $(OBJDIR)/stub.bin
-STUB_H :=  $(OBJDIR)/stub.h
+STUB_OBJ := $(OBJDIR)/stub.o
 VG_FLAGS := --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --track-fds=yes
 
 vpath %.c ./src
@@ -31,8 +30,8 @@ all: $(NAME)
 $(OBJDIR)/%.o: %.c | $(OBJDIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(NAME): $(OBJ) $(LIBFT)
-	$(CC) $(LDFLAGS) $(OBJ) $(LIBFT) -o $@
+$(NAME): $(OBJ) $(LIBFT) $(STUB_OBJ)
+	$(CC) $(LDFLAGS) $(OBJ) $(STUB_OBJ) $(LIBFT) -o $@
 
 $(OBJDIR):
 	mkdir -p $@
@@ -62,14 +61,8 @@ valgrind: fclean
 	$(MAKE) VALGRIND=true
 	valgrind $(VG_FLAGS) ./$(NAME) $(TARGET)
 
-$(STUB_BIN): ./src/stub.s ./src/rc4.s | $(OBJDIR)
-	nasm -f bin ./src/stub.s -o $@
-
-$(STUB_H): $(STUB_BIN) | $(OBJDIR)
-	echo "#pragma once" > $@
-	xxd -i $(STUB_BIN) >> $@
-
-$(OBJDIR)/inject.o: $(STUB_H)
+$(STUB_OBJ): ./src/stub.s ./src/rc4.s | $(OBJDIR)
+	nasm -f elf64 ./src/stub.s -o $@
 
 test:
 	$(MAKE) fclean

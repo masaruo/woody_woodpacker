@@ -1,9 +1,16 @@
 #include <stdlib.h>//free
 #include "inject.h"
 #include "woody.h"
-#include "stub.h"
 #include "libft.h"
 #include "rc4.h"//KEYSIZE
+
+extern unsigned char	stub_start[];
+extern unsigned char	stub_end[];
+
+static size_t	get_stub_size(void)
+{
+	return ((size_t)(stub_end - stub_start));
+}
 
 static void	create_payload(t_content const * const content, t_payload *payload,char *key)
 {
@@ -67,7 +74,7 @@ static Elf64_Phdr	*create_new_phdr(t_content *content, size_t new_phdr_offset)
 static size_t	calc_total_packed_size(t_content *content)
 {
 	size_t	len = 0;
-	size_t	file_len = content->stub_poffset + __obj_stub_bin_len + sizeof(t_payload);
+	size_t	file_len = content->stub_poffset + get_stub_size() + sizeof(t_payload);
 	size_t	phdr_len = content->elf_header->e_phentsize * (content->elf_header->e_phnum + 1);
 	len = file_len + phdr_len;
 	return (len);
@@ -77,7 +84,7 @@ char const	*create_packed_file(t_ctx *ctx, char *key)
 {
 	t_content	*content = &ctx->data;
 	size_t		new_file_total_size = calc_total_packed_size(content);
-	size_t		new_phdr_offset = content->stub_poffset + __obj_stub_bin_len + sizeof(t_payload);
+	size_t		new_phdr_offset = content->stub_poffset + get_stub_size() + sizeof(t_payload);
 	Elf64_Phdr	*new_phdr = create_new_phdr(content, new_phdr_offset);
 	t_payload	payload;
 	size_t		new_phdr_size = (content->elf_header->e_phnum + 1) * content->elf_header->e_phentsize;
@@ -94,8 +101,8 @@ char const	*create_packed_file(t_ctx *ctx, char *key)
 	create_payload(content, &payload, key);
 
 	ft_memmove(ctx->woody.head, content->head, content->len);
-	ft_memmove(ctx->woody.head + content->stub_poffset, __obj_stub_bin, __obj_stub_bin_len);
-	ft_memmove(ctx->woody.head + content->stub_poffset + __obj_stub_bin_len, &payload, sizeof(t_payload));
+	ft_memmove(ctx->woody.head + content->stub_poffset, stub_start, get_stub_size());
+	ft_memmove(ctx->woody.head + content->stub_poffset + get_stub_size(), &payload, sizeof(t_payload));
 	ft_memmove(ctx->woody.head + new_phdr_offset, new_phdr, new_phdr_size);
 	free(new_phdr);
 	update_elf_header(ctx->woody.head, content, new_phdr_offset);
