@@ -62,6 +62,7 @@ static Elf64_Off	get_aligned_stub_poffset(size_t	original_len)
 
 static Elf64_Addr	get_stub_vaddr(Elf64_Phdr *last_load_header)
 {
+	if (!last_load_header) return (0);
 	Elf64_Addr	max_vaddr_end = last_load_header->p_vaddr + last_load_header->p_memsz;
 	Elf64_Addr	vaddr = 0;
 	uint64_t	page_size = 0x1000;
