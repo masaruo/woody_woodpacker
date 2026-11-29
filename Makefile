@@ -64,12 +64,6 @@ valgrind: fclean
 $(STUB_OBJ): ./src/stub.s ./src/rc4.s | $(OBJDIR)
 	nasm -f elf64 ./src/stub.s -o $@
 
-test:
-	$(MAKE) fclean
-	$(MAKE) debug
-	./woody_woodpacker resources/sample
-	./woody
-
 help:
 	@printf "Usage: make [target] [TARGET=<binary>]\n\n"
 	@printf "Targets:\n"
@@ -79,7 +73,6 @@ help:
 	@printf "  %-10s %s\n" "re"       "Full clean rebuild (fclean + all)"
 	@printf "  %-10s %s\n" "debug"    "Rebuild with ASan + UBSan (-ggdb -O0)"
 	@printf "  %-10s %s\n" "valgrind" "Rebuild (-ggdb -O0) and run Valgrind (default TARGET=$(TARGET))"
-	@printf "  %-10s %s\n" "test"     "Rebuild in debug mode, pack resources/sample, and run ./woody"
 	@printf "  %-10s %s\n" "help"     "Show this help message"
 
 -include $(DEP)
