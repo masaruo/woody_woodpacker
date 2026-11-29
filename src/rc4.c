@@ -2,7 +2,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#include "utility.h"
 #include "libft.h"
 #include "woody.h"
 #include "rc4.h"
@@ -10,7 +9,7 @@
 size_t const	N = 256;
 size_t const	KEYSIZE = 16;
 
-void	generate_key(char *key, size_t len)
+char const	*generate_key(char *key, size_t len)
 {
 	char const		charset[] = "abcdefghijklmnopqrstuvwxyz"
 							"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -19,14 +18,12 @@ void	generate_key(char *key, size_t len)
 	int				fd;
 
 	if ((fd = open("/dev/urandom", O_RDONLY)) == -1)
-		perror_exit(1, "cannot generate random number");
+		return ("failed to open /dev/urandom to generate key");
 
 	ssize_t	readBytes = read(fd, key, len);
 	close(fd);
 	if (readBytes < 0 || readBytes != (ssize_t)len)
-	{
-		perror_exit(1, "cannot read random number");
-	}
+		return ("failed to read fd to generate key");
 	unsigned char *ukey = (unsigned char *)key;
 	for (size_t i = 0; i < len; i++)
 	{
@@ -36,6 +33,7 @@ void	generate_key(char *key, size_t len)
 	ft_putstr_fd("Key_value: ", STDOUT_FILENO);
 	write(STDOUT_FILENO, key, len);
 	ft_putchar_fd('\n', STDOUT_FILENO);
+	return (NULL);
 }
 
 static void	swap(unsigned char *a, unsigned char *b)
@@ -105,16 +103,17 @@ static bool	is_header_overlap(t_content const *content, Elf64_Off offset)
 	return (false);
 }
 
-void	encrypt(t_content *content, char *key)
+char const	*encrypt(t_content *content, char *key)
 {
 	unsigned char	state[N];
 	Elf64_Off const	offset = content->executable_header->p_offset;
 	size_t const	len = content->executable_header->p_filesz;
 
 	if (is_header_overlap(content, offset))
-		perror_exit(1, "Load segment overlaps with the headers");
+		return ("Load segment overlaps with the headers");
 
 	init_state(state, N);
 	ksa(key, state, KEYSIZE);
 	rc4(state, content->head + offset, len);
+	return (NULL);
 }

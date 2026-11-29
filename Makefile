@@ -13,6 +13,7 @@ OBJ := $(SRC:%.c=$(OBJDIR)/%.o)
 DEP := $(SRC:%.c=$(OBJDIR)/%.d)
 STUB_BIN := $(OBJDIR)/stub.bin
 STUB_H :=  $(OBJDIR)/stub.h
+VG_FLAGS := --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --track-fds=yes
 
 vpath %.c ./src
 
@@ -55,8 +56,11 @@ re:
 debug: fclean
 	$(MAKE) DEBUG=true
 
+TARGET ?= resources/sample
+
 valgrind: fclean
 	$(MAKE) VALGRIND=true
+	valgrind $(VG_FLAGS) ./$(NAME) $(TARGET)
 
 $(STUB_BIN): ./src/stub.s ./src/rc4.s | $(OBJDIR)
 	nasm -f bin ./src/stub.s -o $@

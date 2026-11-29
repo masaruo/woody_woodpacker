@@ -1,8 +1,8 @@
 #ifndef _WOODY_H_
 # define _WOODY_H_
 # include <stddef.h>
-# include <stdbool.h>
 # include <elf.h>
+
 
 typedef struct s_content
 {
@@ -32,5 +32,13 @@ typedef struct s_file
 	char	*head;
 	size_t	len;
 }	t_file;
+
+typedef struct s_ctx
+{
+	int			in_fd;
+	t_content	data;
+	t_file		woody;
+	int			out_fd;
+}	t_ctx;
 
 #endif

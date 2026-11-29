@@ -18,7 +18,7 @@ ssize_t	write_to_fd(int dst_fd, char *src, size_t len)
 	return (total_written);
 }
 
-void	perror_exit(int exit_code, char *msg)
+void	perror_exit(int exit_code, char const *msg)
 {
 	dprintf(STDERR_FILENO, "ERROR: %s\n", msg);
 	exit(exit_code);

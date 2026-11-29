@@ -2,6 +2,7 @@
 #include <fcntl.h>//open
 #include <sys/mman.h>
 #include <unistd.h>//ssize_t
+#include <stdbool.h>
 #include "woody.h"
 #include "utility.h"
 #include "libft.h"
@@ -92,7 +93,7 @@ static int	fill_content(t_content *content)
 			if (crnt->p_flags & PF_X)
 			{
 				Elf64_Addr	oep = content->original_entry_point;
-				if (seg_start <= oep && oep < seg_end)
+				if (seg_start <= oep && oep < seg_end) // encrypt PT_LOAD && PF_X && has OEP
 				{
 					content->executable_header = crnt;
 					content->executable_header->p_flags |= PF_W;// in place decryption has to be writable
@@ -113,30 +114,28 @@ static int	fill_content(t_content *content)
 		return (0);
 }
 
-t_content	get_original_content(char const * const file_name)
+char const *mutate_original_content(t_ctx *ctx, char const * const file_name)
 {
-	t_content	original = {NULL, 0, NULL, NULL, 0, NULL, 0, 0, 0, 0};
-	int fd;
-	off_t	len = 0;
+	off_t		len = 0;
 
-	fd = open(file_name, O_RDONLY);
-	if (fd == -1)
-		perror_exit(1, "open error");
-	len = lseek(fd, 0, SEEK_END);
+	ctx->in_fd = open(file_name, O_RDONLY);
+	if (ctx->in_fd < 0)
+		return ("Open Error");
+	
+	len = lseek(ctx->in_fd, 0, SEEK_END);
 	if (len <= 0)
-		perror_exit(1, "lseek eror");
-	original.len = len;
-		original.head = mmap(NULL, (size_t)original.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, fd, 0);
-	if (original.head == MAP_FAILED)
-		perror_exit(1, "mmap failed");
-	close(fd);
-	if (!is_valid_elf_header(&original))
-		perror_exit(-1, "invalid elf header");
-	int res = fill_content(&original);
-	if (res == -1)
-		perror_exit(1, "invalid elf pheaders");
+		return ("lseek eror");
+	ctx->data.len = (size_t)len;
+	ctx->data.head = mmap(NULL, (size_t)ctx->data.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, ctx->in_fd, 0);
+	if (ctx->data.head == MAP_FAILED)
+		return ("mmap failed");
+	if (!is_valid_elf_header(&ctx->data))
+		return ("invalid elf header");
+	int res = fill_content(&ctx->data);
+	if (res < 0)
+		return ("invalid elf pheader");
 
-	original.stub_vaddr = get_stub_vaddr(original.last_load_header);
-	original.stub_poffset = get_aligned_stub_poffset(original.len);
-	return (original);
+	ctx->data.stub_vaddr = get_stub_vaddr(ctx->data.last_load_header);
+	ctx->data.stub_poffset = get_aligned_stub_poffset(ctx->data.len);
+	return (NULL);
 }
