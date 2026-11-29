@@ -1,4 +1,4 @@
-.PHONY: all clean fclean re debug valgrind test
+.PHONY: all clean fclean re debug valgrind test help
 .DELETE_ON_ERROR:
 
 NAME := woody_woodpacker
@@ -69,5 +69,17 @@ test:
 	$(MAKE) debug
 	./woody_woodpacker resources/sample
 	./woody
+
+help:
+	@printf "Usage: make [target] [TARGET=<binary>]\n\n"
+	@printf "Targets:\n"
+	@printf "  %-10s %s\n" "all"      "Build $(NAME) (-Wall -Wextra -Werror -pedantic)"
+	@printf "  %-10s %s\n" "clean"    "Remove object and dependency files"
+	@printf "  %-10s %s\n" "fclean"   "Remove objects, libft.a, $(NAME), and woody"
+	@printf "  %-10s %s\n" "re"       "Full clean rebuild (fclean + all)"
+	@printf "  %-10s %s\n" "debug"    "Rebuild with ASan + UBSan (-ggdb -O0)"
+	@printf "  %-10s %s\n" "valgrind" "Rebuild (-ggdb -O0) and run Valgrind (default TARGET=$(TARGET))"
+	@printf "  %-10s %s\n" "test"     "Rebuild in debug mode, pack resources/sample, and run ./woody"
+	@printf "  %-10s %s\n" "help"     "Show this help message"
 
 -include $(DEP)
