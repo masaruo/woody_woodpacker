@@ -3,6 +3,7 @@
 #include <sys/mman.h>
 #include <unistd.h>//ssize_t
 #include <stdbool.h>
+#include <stdint.h>
 #include "woody.h"
 #include "utility.h"
 #include "libft.h"
@@ -32,6 +33,8 @@ static bool assert_elf_header(Elf64_Ehdr const * const header)
 	if (header->e_machine != EM_X86_64)
 		return (false);
 	if (header->e_phentsize != sizeof(Elf64_Phdr))
+		return (false);
+	if (header->e_phnum == 0 || header->e_phnum == UINT16_MAX)
 		return (false);
 	return (true);
 }
@@ -79,19 +82,29 @@ static int	fill_content(t_content *content)
 	uint16_t const		phnum = ehdr->e_phnum;
 	uint16_t const		phentsize = ehdr->e_phentsize;
 	Elf64_Addr			max_addr = 0;
+	size_t const		phdr_table_size = (size_t)phnum * sizeof(Elf64_Phdr);
 
+	if (phdr_offset > content->len || phdr_table_size > content->len - phdr_offset)
+		return (-1);
+	
 	for (size_t i = 0; i < phnum; i++)
 	{
 		Elf64_Phdr	*crnt;
 		Elf64_Off	crnt_offset = phdr_offset + (i * phentsize);
-		if (crnt_offset + phentsize > content->len)
-			return (-1);
 
 		crnt = (Elf64_Phdr*)(content->head + crnt_offset);
 		if (crnt->p_type == PT_LOAD)
 		{
+			if (crnt->p_offset > content->len || crnt->p_filesz > content->len - crnt->p_offset)
+				return (-1);
+			if (crnt->p_filesz > crnt->p_memsz)
+				return (-1);
+			if (crnt->p_memsz > UINT64_MAX - crnt->p_vaddr)
+				return (-1);
 			Elf64_Addr	seg_start = crnt->p_vaddr;
 			Elf64_Addr	seg_end = seg_start + crnt->p_memsz;
+			if (seg_end > UINT64_MAX - 0xFFF)
+				return (-1);
 			if (crnt->p_flags & PF_X)
 			{
 				Elf64_Addr	oep = content->original_entry_point;
@@ -110,7 +123,7 @@ static int	fill_content(t_content *content)
 			}
 		}
 	}
-	if (!content->executable_header || !content->last_load_header)
+	if (!content->executable_header || !content->last_load_header || content->executable_header->p_filesz == 0)
 		return (-1);
 	else
 		return (0);
@@ -120,7 +133,7 @@ char const *mutate_original_content(t_ctx *ctx, char const * const file_name)
 {
 	off_t		len = 0;
 
-	ctx->in_fd = open(file_name, O_RDONLY);
+	ctx->in_fd = open(file_name, O_RDONLY | O_NONBLOCK);
 	if (ctx->in_fd < 0)
 		return ("Open Error");
 	
