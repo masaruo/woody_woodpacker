@@ -2,7 +2,6 @@
 #include <fcntl.h>//open
 #include <sys/mman.h>
 #include <unistd.h>//ssize_t
-#include <stdbool.h>
 #include <stdint.h>
 #include "woody.h"
 #include "utility.h"
