@@ -1,8 +1,8 @@
 #include <elf.h>
 #include <fcntl.h>//open
 #include <sys/mman.h>
-// #include <unistd.h>//ssize_t
-// #include <stdbool.h>
+#include <unistd.h>//ssize_t
+#include <stdbool.h>
 #include "woody.h"
 #include "utility.h"
 #include "libft.h"
@@ -132,10 +132,16 @@ t_content	mutate_original_content(char const * const file_name)
 		perror_exit(1, "mmap failed", fd);
 	close(fd);
 	if (!is_valid_elf_header(&elf_file))
+	{
+		munmap(elf_file.head, elf_file.len);
 		perror_exit(1, "invalid elf header", NO_FD);
+	}
 	int res = fill_content(&elf_file);
 	if (res == -1)
+	{
+		munmap(elf_file.head, elf_file.len);
 		perror_exit(1, "invalid elf pheaders", NO_FD);
+	}
 
 	elf_file.stub_vaddr = get_stub_vaddr(elf_file.last_load_header);
 	elf_file.stub_poffset = get_aligned_stub_poffset(elf_file.len);

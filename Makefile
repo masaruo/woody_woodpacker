@@ -55,8 +55,11 @@ re:
 debug: fclean
 	$(MAKE) DEBUG=true
 
+TARGET ?= resources/sample
+
 valgrind: fclean
 	$(MAKE) VALGRIND=true
+	valgrind --leak-check=full --show-leak-kinds=all --track-fds=yes ./$(NAME) $(TARGET)
 
 $(STUB_BIN): ./src/stub.s ./src/rc4.s | $(OBJDIR)
 	nasm -f bin ./src/stub.s -o $@
