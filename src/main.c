@@ -43,7 +43,6 @@ static char const	*packer(t_ctx *ctx, char const * const file_name)
 {
 	char const	*err;
 	char		key[KEYSIZE];
-	char const	*infested;
 	
 	err = mutate_original_content(ctx, file_name);
 	if (err != NULL)
@@ -54,9 +53,9 @@ static char const	*packer(t_ctx *ctx, char const * const file_name)
 	err = encrypt(&ctx->data, key);
 	if (err != NULL)
 		return (err);
-	infested = create_packed_file(ctx, key);	
-	if (infested != NULL)
-		return (infested);
+	err = create_packed_file(ctx, key);	
+	if (err != NULL)
+		return (err);
 	ctx->out_fd = open("woody", O_WRONLY | O_TRUNC | O_CREAT, 0777);
 	if (ctx->out_fd < 0)
 		return ("failed to open fd to write infested file");

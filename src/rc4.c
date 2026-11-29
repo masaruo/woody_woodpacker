@@ -6,8 +6,8 @@
 #include "woody.h"
 #include "rc4.h"
 
-size_t const	N = 256;
-size_t const	KEYSIZE = 16;
+static size_t const	N = 256;
+size_t const		KEYSIZE = 16;
 
 char const	*generate_key(char *key, size_t len)
 {
@@ -53,7 +53,7 @@ static void	init_state(unsigned char *state, size_t len)
 	}
 }
 
-void	ksa(char *key, unsigned char *state, size_t len)
+static void	ksa(char *key, unsigned char *state, size_t len)
 {
 	size_t	i = 0;
 	size_t	j = 0;
@@ -67,7 +67,7 @@ void	ksa(char *key, unsigned char *state, size_t len)
 	}
 }
 
-void	rc4(unsigned char *state, char *exec, size_t len)
+static void	rc4(unsigned char *state, char *exec, size_t len)
 {
 	size_t	i = 0;
 	size_t	j = 0;
