@@ -2,10 +2,9 @@
 #include <fcntl.h>//open
 #include <sys/mman.h>
 #include <unistd.h>//ssize_t
-#include <stdbool.h>
 #include <stdint.h>
 #include "woody.h"
-#include "utility.h"
+#include "parser.h"
 #include "libft.h"
 
 static bool	is_valid_elf_eident(unsigned char e_ident[])
@@ -54,20 +53,20 @@ static bool	is_valid_elf_header(t_content const * const content)
 	return (true);
 }
 
-Elf64_Off	get_aligned_stub_poffset(size_t	original_len)
+static Elf64_Off	get_aligned_stub_poffset(size_t	original_len)
 {
 	uint64_t	page_size = 0x1000;
 	size_t		new_len = (original_len + page_size - 1) & ~(page_size - 1);
 	return (new_len);
 }
 
-Elf64_Addr	get_stub_vaddr(Elf64_Phdr *last_load_header)
+static Elf64_Addr	get_stub_vaddr(Elf64_Phdr *last_load_header)
 {
+	if (!last_load_header) return (0);
 	Elf64_Addr	max_vaddr_end = last_load_header->p_vaddr + last_load_header->p_memsz;
 	Elf64_Addr	vaddr = 0;
 	uint64_t	page_size = 0x1000;
 
-	// vaddr = (max_vaddr_end + page_size - 1) & ~(page_size - 1);//* alternative way
 	vaddr = (max_vaddr_end + page_size - 1) / page_size * page_size;
 	return (vaddr);
 }
@@ -112,14 +111,12 @@ static int	fill_content(t_content *content)
 				{
 					content->executable_header = crnt;
 					content->executable_header->p_flags |= PF_W;// in place decryption has to be writable
-					content->executable_header_offset = crnt_offset;
 				}
 			}
 			if (seg_end > max_addr)
 			{
 				max_addr = seg_end;
 				content->last_load_header = crnt;
-				content->last_load_header_offset = crnt_offset;
 			}
 		}
 	}
@@ -139,7 +136,7 @@ char const *mutate_original_content(t_ctx *ctx, char const * const file_name)
 	
 	len = lseek(ctx->in_fd, 0, SEEK_END);
 	if (len <= 0)
-		return ("lseek eror");
+		return ("lseek error");
 	ctx->data.len = (size_t)len;
 	ctx->data.head = mmap(NULL, (size_t)ctx->data.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, ctx->in_fd, 0);
 	if (ctx->data.head == MAP_FAILED)

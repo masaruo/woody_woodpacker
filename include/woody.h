@@ -10,9 +10,7 @@ typedef struct s_content
 	size_t		len;
 	Elf64_Ehdr	*elf_header;
 	Elf64_Phdr	*executable_header;
-	Elf64_Off	executable_header_offset;
 	Elf64_Phdr	*last_load_header;
-	Elf64_Off	last_load_header_offset;
 	Elf64_Addr	original_entry_point;
 	Elf64_Addr	stub_vaddr;
 	Elf64_Off	stub_poffset;

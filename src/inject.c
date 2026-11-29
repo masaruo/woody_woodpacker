@@ -1,3 +1,5 @@
+#include <stdlib.h>//free
+#include "inject.h"
 #include "woody.h"
 #include "stub.h"
 #include "libft.h"
@@ -87,7 +89,8 @@ char const	*create_packed_file(t_ctx *ctx, char *key)
 	{
 		free(new_phdr);
 		return ("failed to create new infested file");
-	}	ctx->woody.len = new_file_total_size;
+	}
+	ctx->woody.len = new_file_total_size;
 	create_payload(content, &payload, key);
 
 	ft_memmove(ctx->woody.head, content->head, content->len);
