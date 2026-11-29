@@ -1,7 +1,6 @@
 #include "woody.h"
 #include "stub.h"
 #include "libft.h"
-#include "utility.h"
 #include "rc4.h"//KEYSIZE
 
 static void	create_payload(t_content const * const content, t_payload *payload,char *key)
@@ -34,8 +33,7 @@ static Elf64_Phdr	*create_new_phdr(t_content *content, size_t new_phdr_offset)
 
 	header_table = ft_calloc(1, new_size);
 	if (!header_table)
-		perror_exit(1, "calloc failed while creating new product header.", NO_FD);
-
+		return (NULL);
 	stub_header.p_type = PT_LOAD;
 	stub_header.p_flags = PF_X | PF_W | PF_R;
 	stub_header.p_offset = content->stub_poffset;
@@ -73,25 +71,30 @@ static size_t	calc_total_packed_size(t_content *content)
 	return (len);
 }
 
-t_file	create_packed_file(t_content *content, char *key)
+char const	*create_packed_file(t_ctx *ctx, char *key)
 {
+	t_content	*content = &ctx->data;
 	size_t		new_file_total_size = calc_total_packed_size(content);
-	t_file		new_file = {NULL, new_file_total_size};
 	size_t		new_phdr_offset = content->stub_poffset + __obj_stub_bin_len + sizeof(t_payload);
 	Elf64_Phdr	*new_phdr = create_new_phdr(content, new_phdr_offset);
 	t_payload	payload;
 	size_t		new_phdr_size = (content->elf_header->e_phnum + 1) * content->elf_header->e_phentsize;
 
+	if (new_phdr == NULL)
+		return ("calloc failed during creating infested program header");
+	ctx->woody.head = ft_calloc(1, new_file_total_size);
+	if (!ctx->woody.head)
+	{
+		free(new_phdr);
+		return ("failed to create new infested file");
+	}	ctx->woody.len = new_file_total_size;
 	create_payload(content, &payload, key);
-	new_file.head = ft_calloc(1, new_file_total_size);
-	if (!new_file.head)
-		perror_exit(1, "failed to create new file.", NO_FD);
 
-	ft_memmove(new_file.head, content->head, content->len);
-	ft_memmove(new_file.head + content->stub_poffset, __obj_stub_bin, __obj_stub_bin_len);
-	ft_memmove(new_file.head + content->stub_poffset + __obj_stub_bin_len, &payload, sizeof(t_payload));
-	ft_memmove(new_file.head + new_phdr_offset, new_phdr, new_phdr_size);
+	ft_memmove(ctx->woody.head, content->head, content->len);
+	ft_memmove(ctx->woody.head + content->stub_poffset, __obj_stub_bin, __obj_stub_bin_len);
+	ft_memmove(ctx->woody.head + content->stub_poffset + __obj_stub_bin_len, &payload, sizeof(t_payload));
+	ft_memmove(ctx->woody.head + new_phdr_offset, new_phdr, new_phdr_size);
 	free(new_phdr);
-	update_elf_header(new_file.head, content, new_phdr_offset);
-	return (new_file);
+	update_elf_header(ctx->woody.head, content, new_phdr_offset);
+	return (NULL);
 }

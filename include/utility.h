@@ -6,6 +6,6 @@
 # define NO_FD (-1)
 
 ssize_t	write_to_fd(int dst_fd, char *src, size_t len);
-void	perror_exit(int exit_code, char *msg, int fd);
+void	perror_exit(int exit_code, char const *msg);
 
 #endif

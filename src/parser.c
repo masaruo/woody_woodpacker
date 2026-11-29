@@ -114,36 +114,28 @@ static int	fill_content(t_content *content)
 		return (0);
 }
 
-t_content	mutate_original_content(char const * const file_name)
+char const *mutate_original_content(t_ctx *ctx, char const * const file_name)
 {
-	t_content	elf_file = {NULL, 0, NULL, NULL, 0, NULL, 0, 0, 0, 0};
-	int 		fd = -1;
 	off_t		len = 0;
 
-	fd = open(file_name, O_RDONLY);
-	if (fd < 0)
-		perror_exit(1, "open error", NO_FD);
-	len = lseek(fd, 0, SEEK_END);
+	ctx->in_fd = open(file_name, O_RDONLY);
+	if (ctx->in_fd < 0)
+		return ("Open Error");
+	
+	len = lseek(ctx->in_fd, 0, SEEK_END);
 	if (len <= 0)
-		perror_exit(1, "lseek eror", fd);
-	elf_file.len = len;
-		elf_file.head = mmap(NULL, (size_t)elf_file.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, fd, 0);
-	if (elf_file.head == MAP_FAILED)
-		perror_exit(1, "mmap failed", fd);
-	close(fd);
-	if (!is_valid_elf_header(&elf_file))
-	{
-		munmap(elf_file.head, elf_file.len);
-		perror_exit(1, "invalid elf header", NO_FD);
-	}
-	int res = fill_content(&elf_file);
-	if (res == -1)
-	{
-		munmap(elf_file.head, elf_file.len);
-		perror_exit(1, "invalid elf pheaders", NO_FD);
-	}
+		return ("lseek eror");
+	ctx->data.len = (size_t)len;
+	ctx->data.head = mmap(NULL, (size_t)ctx->data.len, PROT_WRITE | PROT_READ, MAP_PRIVATE, ctx->in_fd, 0);
+	if (ctx->data.head == MAP_FAILED)
+		return ("mmap failed");
+	if (!is_valid_elf_header(&ctx->data))
+		return ("invalid elf header");
+	int res = fill_content(&ctx->data);
+	if (res < 0)
+		return ("invalid elf pheader");
 
-	elf_file.stub_vaddr = get_stub_vaddr(elf_file.last_load_header);
-	elf_file.stub_poffset = get_aligned_stub_poffset(elf_file.len);
-	return (elf_file);
+	ctx->data.stub_vaddr = get_stub_vaddr(ctx->data.last_load_header);
+	ctx->data.stub_poffset = get_aligned_stub_poffset(ctx->data.len);
+	return (NULL);
 }

@@ -2,6 +2,5 @@
 # define _PARSER_H_
 # include "woody.h"
 
-t_content	mutate_original_content(char const * const file_name);
-
+char const *mutate_original_content(t_ctx *ctx, char const * const file_name);
 #endif

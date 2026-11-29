@@ -3,6 +3,7 @@
 # include <stddef.h>
 # include <elf.h>
 
+
 typedef struct s_content
 {
 	char		*head;
@@ -31,5 +32,13 @@ typedef struct s_file
 	char	*head;
 	size_t	len;
 }	t_file;
+
+typedef struct s_ctx
+{
+	int			in_fd;
+	t_content	data;
+	t_file		woody;
+	int			out_fd;
+}	t_ctx;
 
 #endif
