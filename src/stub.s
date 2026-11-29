@@ -1,5 +1,6 @@
-BITS 64
 default rel
+global stub_start
+global stub_end
 
 ; registers roles
 ; r12 = base_address ASLR
@@ -13,12 +14,13 @@ default rel
 %define original_entry_point 16
 %define stub_vaddr 24
 %define key_offset 32
-%define STUB_SIZE (end_of_stub - _start)
+%define STUB_SIZE (stub_end - stub_start)
+
 
 section .text
-_start:
-	lea		r12, [rel _start]					; runtime address of the stub
-	lea		r15, [rel _start + STUB_SIZE]		; points to payload
+stub_start:
+	lea		r12, [rel stub_start]					; runtime address of the stub
+	lea		r15, [rel stub_start + STUB_SIZE]		; points to payload
 	mov		rax, [r15 + stub_vaddr]				; stub's virtual addr
 	sub		r12, rax							; ASLR's base_addr = runtime address - virtual addr
 	mov		r14, [r15 + executable_addr]		; vaddr of executable section
@@ -75,4 +77,6 @@ GREETING:
 STATE:
 	times 256 db 0							; 256 bytes 0
 
-end_of_stub:
+stub_end:
+
+section .note.GNU-stack noalloc noexec nowrite progbits
