@@ -1,4 +1,4 @@
-.PHONY: all clean fclean re debug valgrind test help
+.PHONY: all clean fclean re debug valgrind help
 .DELETE_ON_ERROR:
 
 NAME := woody_woodpacker
@@ -55,7 +55,7 @@ re:
 debug: fclean
 	$(MAKE) DEBUG=true
 
-TARGET ?= resources/sample
+TARGET ?= $(NAME)
 
 valgrind: fclean
 	$(MAKE) VALGRIND=true
