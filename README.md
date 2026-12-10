@@ -55,7 +55,6 @@ Additional `Makefile` targets:
 make debug                    # Build with -ggdb -O0 -fsanitize=address,undefined
 make valgrind                 # Build with -ggdb -O0 and run Valgrind (full leak & FD tracking)
 make valgrind TARGET=<binary> # Run Valgrind against a custom target binary
-make test                     # Rebuild with debug flags, pack resources/sample, and run ./woody
 make clean                    # Remove object files and dependency files
 make fclean                   # Remove object files, libft archive, woody_woodpacker, and woody
 make re                       # Full clean rebuild

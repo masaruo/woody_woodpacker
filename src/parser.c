@@ -33,7 +33,7 @@ static bool assert_elf_header(Elf64_Ehdr const * const header)
 		return (false);
 	if (header->e_phentsize != sizeof(Elf64_Phdr))
 		return (false);
-	if (header->e_phnum == 0 || header->e_phnum == UINT16_MAX)
+	if (header->e_phnum == 0 || header->e_phnum >= UINT16_MAX - 1)
 		return (false);
 	return (true);
 }
@@ -71,6 +71,59 @@ static Elf64_Addr	get_stub_vaddr(Elf64_Phdr *last_load_header)
 	return (vaddr);
 }
 
+static bool is_range_overlap(Elf64_Off enc_s, Elf64_Off enc_e, Elf64_Off tgt_s, Elf64_Off tgt_e)
+{
+	if (enc_s < tgt_e && tgt_s < enc_e)
+		return (true);
+	
+	return (false);
+}
+
+static bool	has_forbidden_overlap(t_content const *c)
+{
+	Elf64_Off const		enc_off_start = c->executable_header->p_offset;
+	Elf64_Off const		enc_off_end = enc_off_start + c->executable_header->p_filesz;
+	Elf64_Off const		enc_vaddr_start = c->executable_header->p_vaddr;
+	Elf64_Off const		enc_vaddr_end = enc_vaddr_start + c->executable_header->p_filesz;	
+
+	if (enc_off_start < sizeof(Elf64_Ehdr))
+	return (true); // elfheader is in enc
+	
+	Elf64_Off const		phdr_start = c->elf_header->e_phoff;
+	Elf64_Off const		phdr_end = phdr_start + (size_t)c->elf_header->e_phnum * sizeof(Elf64_Phdr);
+	if (is_range_overlap(enc_off_start, enc_off_end, phdr_start, phdr_end))
+		return (true); // program header in enc
+
+	for (size_t i = 0; i < c->elf_header->e_phnum; i++)
+	{
+		Elf64_Phdr	*ph;
+		Elf64_Off	crnt_offset = c->elf_header->e_phoff + (i * sizeof(Elf64_Phdr));
+
+		ph = (Elf64_Phdr*)(c->head + crnt_offset);
+		Elf64_Word ptype = ph->p_type;
+		if (ptype != PT_INTERP && ptype != PT_DYNAMIC && ptype != PT_GNU_RELRO && ptype != PT_TLS)
+			continue ;
+		
+
+		if (ph->p_filesz > 0)
+		{
+			if (ph->p_offset > c->len || ph->p_filesz > c->len - ph->p_offset) // overflow
+				return (true);
+			if (is_range_overlap(enc_off_start, enc_off_end, ph->p_offset, ph->p_offset + ph->p_filesz)) // check actual file
+				return (true);
+		}
+
+		if (ph->p_memsz > 0)
+		{
+			if (ph->p_memsz > UINT64_MAX - ph->p_vaddr) // overflow
+				return (true);
+			if (is_range_overlap(enc_vaddr_start, enc_vaddr_end, ph->p_vaddr, ph->p_vaddr + ph->p_memsz)) // check memory space
+				return (true);
+		}
+	}
+	return (false);
+}
+
 static int	fill_content(t_content *content)
 {
 	content->elf_header = (Elf64_Ehdr*)content->head;
@@ -83,7 +136,7 @@ static int	fill_content(t_content *content)
 	Elf64_Addr			max_addr = 0;
 	size_t const		phdr_table_size = (size_t)phnum * sizeof(Elf64_Phdr);
 
-	if (phdr_offset > content->len || phdr_table_size > content->len - phdr_offset)
+	if (phdr_offset % _Alignof(Elf64_Phdr) != 0 || phdr_offset > content->len || phdr_table_size > content->len - phdr_offset)
 		return (-1);
 	
 	for (size_t i = 0; i < phnum; i++)
@@ -121,6 +174,8 @@ static int	fill_content(t_content *content)
 		}
 	}
 	if (!content->executable_header || !content->last_load_header || content->executable_header->p_filesz == 0)
+		return (-1);
+	else if (has_forbidden_overlap(content))
 		return (-1);
 	else
 		return (0);
